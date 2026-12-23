@@ -1,0 +1,116 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LOCIFER ACCESS</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090d14;color:white;
+ font-family:Arial,sans-serif;padding:25px;
+}
+.container{max-width:480px;margin:auto}
+h1{color:#7c9cff;text-align:center}
+.card{
+ background:#151d2b;padding:18px;
+ border:1px solid #28364d;
+ border-radius:16px;margin:15px 0;
+}
+button{
+ width:100%;padding:14px;margin-top:10px;
+ border:0;border-radius:10px;
+ background:#4569d4;color:white;
+ font-size:16px;
+}
+video{width:100%;border-radius:12px;margin-top:12px}
+p{color:#b9c5d8;line-height:1.8}
+.status{color:#9cb5ff}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>LOCIFER ACCESS</h1>
+<p style="text-align:center">DEVICE PERMISSION PANEL</p>
+
+<div class="card">
+<h3>📷 دسترسی دوربین</h3>
+<p id="cameraStatus">دوربین غیرفعال است.</p>
+<button onclick="startCamera()">اجازه و فعال‌سازی دوربین</button>
+<button onclick="stopCamera()">قطع دوربین</button>
+<video id="video" autoplay playsinline></video>
+</div>
+
+<div class="card">
+<h3>📍 موقعیت مکانی</h3>
+<p id="locationStatus">موقعیت دریافت نشده است.</p>
+<button onclick="getLocation()">درخواست اجازه مکان</button>
+</div>
+
+<div class="card">
+<h3>🔐 وضعیت دستگاه</h3>
+<p id="deviceStatus">در انتظار اجازه کاربر</p>
+</div>
+</div>
+
+<script>
+let cameraStream = null;
+
+async function startCamera(){
+ try{
+  cameraStream = await navigator.mediaDevices.getUserMedia({
+   video:true,
+   audio:false
+  });
+
+  document.getElementById("video").srcObject = cameraStream;
+  document.getElementById("cameraStatus").textContent =
+   "دوربین با اجازه کاربر فعال شد.";
+
+  document.getElementById("deviceStatus").textContent =
+   "دسترسی دوربین فعال است.";
+ }catch(error){
+  document.getElementById("cameraStatus").textContent =
+   "اجازه دوربین داده نشد یا دوربین در دسترس نیست.";
+ }
+}
+
+function stopCamera(){
+ if(cameraStream){
+  cameraStream.getTracks().forEach(track=>track.stop());
+  cameraStream=null;
+ }
+ document.getElementById("video").srcObject=null;
+ document.getElementById("cameraStatus").textContent =
+  "دوربین خاموش است.";
+}
+
+function getLocation(){
+ if(!navigator.geolocation){
+  document.getElementById("locationStatus").textContent =
+   "موقعیت مکانی پشتیبانی نمی‌شود.";
+  return;
+ }
+
+ navigator.geolocation.getCurrentPosition(
+  position=>{
+   const lat=position.coords.latitude;
+   const lon=position.coords.longitude;
+
+   document.getElementById("locationStatus").textContent =
+    "عرض جغرافیایی: "+lat+
+    " | طول جغرافیایی: "+lon;
+
+   document.getElementById("deviceStatus").textContent =
+    "موقعیت با اجازه کاربر دریافت شد.";
+  },
+  error=>{
+   document.getElementById("locationStatus").textContent =
+    "دسترسی به مکان رد شد یا دریافت نشد.";
+  }
+ );
+}
+</script>
+</body>
+</html>
