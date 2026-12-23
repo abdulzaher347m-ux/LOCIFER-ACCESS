@@ -3,89 +3,129 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LOCIFER ACCESS</title>
+
 <style>
+*{box-sizing:border-box}
 body{
- background:#090d14;color:white;
- font-family:Arial;padding:20px;
+ margin:0;
+ background:#080c14;
+ color:white;
+ font-family:Arial,sans-serif;
+ min-height:100vh;
+ display:grid;
+ place-items:center;
+ padding:20px;
 }
-main{max-width:450px;margin:30px auto}
+.container{width:100%;max-width:420px;text-align:center}
+.logo{
+ font-size:32px;
+ font-weight:bold;
+ color:#809cff;
+ letter-spacing:3px;
+}
+.subtitle{color:#8999b8;font-size:12px;letter-spacing:3px}
 .card{
- background:#151d2b;padding:20px;
- border-radius:15px;margin:15px 0;
+ background:#141d2c;
+ border:1px solid #293a58;
+ border-radius:20px;
+ padding:25px;
+ margin-top:25px;
+}
+.item{
+ background:#202d43;
+ padding:16px;
+ border-radius:12px;
+ margin:12px 0;
+ text-align:right;
 }
 button{
- width:100%;padding:14px;margin-top:10px;
- border:0;border-radius:10px;
- background:#496bd6;color:white;
+ width:100%;
+ border:0;
+ border-radius:12px;
+ background:#496cdb;
+ color:white;
+ padding:16px;
+ font-size:16px;
+ margin-top:15px;
 }
-video{width:100%;border-radius:12px}
+button:disabled{opacity:.5}
+#result{color:#a8baff;line-height:2}
+video{width:100%;border-radius:12px;margin-top:15px}
 </style>
 </head>
+
 <body>
-<main>
-<h2 style="text-align:center">LOCIFER ACCESS</h2>
+<div class="container">
+ <div class="logo">LOCIFER</div>
+ <p class="subtitle">ACCESS CONTROL SYSTEM</p>
 
-<div class="card">
-<h3>درخواست دسترسی‌ها</h3>
-<p>برای استفاده از امکانات، می‌توانی دسترسی دوربین و موقعیت را جداگانه تأیید کنی.</p>
-<button onclick="camera()">اجازه دوربین</button>
-<button onclick="locationAccess()">اجازه موقعیت</button>
-</div>
+ <div class="card">
+  <h2>خوش آمدید</h2>
+  <p style="color:#aab7ca;line-height:2">
+   برای استفاده از امکانات، می‌توانی
+   دسترسی‌های زیر را تأیید کنی.
+  </p>
 
-<div class="card">
-<h3>دوربین</h3>
-<video id="video" autoplay playsinline></video>
-<p id="camStatus">غیرفعال</p>
-<button onclick="stopCamera()">خاموش کردن دوربین</button>
-</div>
+  <div class="item">📷 دسترسی دوربین</div>
+  <div class="item">📍 دسترسی موقعیت مکانی</div>
 
-<div class="card">
-<h3>موقعیت مکانی</h3>
-<p id="locStatus">دریافت نشده</p>
+  <button id="start">شروع و درخواست دسترسی‌ها</button>
+
+  <p id="result">منتظر تأیید شما</p>
+
+  <video id="video" autoplay playsinline hidden></video>
+ </div>
 </div>
 
 <script>
+const start=document.getElementById("start");
+const result=document.getElementById("result");
+const video=document.getElementById("video");
+
 let stream=null;
 
-async function camera(){
+start.addEventListener("click",async()=>{
+ start.disabled=true;
+
  try{
+  if(!navigator.mediaDevices?.getUserMedia)
+   throw new Error("دوربین در این مرورگر پشتیبانی نمی‌شود.");
+
+  result.textContent="درخواست اجازه دوربین...";
+
   stream=await navigator.mediaDevices.getUserMedia({
-   video:true,audio:false
+   video:true,
+   audio:false
   });
-  document.getElementById("video").srcObject=stream;
-  document.getElementById("camStatus").textContent=
-   "دوربین با اجازه شما فعال است.";
- }catch(e){
-  document.getElementById("camStatus").textContent=
-   "دسترسی رد شد یا دوربین موجود نیست.";
- }
-}
 
-function stopCamera(){
- if(stream){
-  stream.getTracks().forEach(t=>t.stop());
-  stream=null;
- }
- document.getElementById("video").srcObject=null;
- document.getElementById("camStatus").textContent="خاموش";
-}
+  video.srcObject=stream;
+  video.hidden=false;
 
-function locationAccess(){
- navigator.geolocation.getCurrentPosition(
-  p=>{
-   document.getElementById("locStatus").textContent=
-   "عرض: "+p.coords.latitude+
-   " | طول: "+p.coords.longitude;
-  },
-  e=>{
-   document.getElementById("locStatus").textContent=
-   "اجازه داده نشد یا مکان در دسترس نیست.";
-  }
- );
-}
+  result.textContent="دوربین با اجازه شما فعال شد.";
+
+  result.textContent+=" اکنون درخواست مکان نمایش داده می‌شود.";
+
+  navigator.geolocation.getCurrentPosition(
+   position=>{
+    result.textContent=
+     "دوربین فعال است. موقعیت مکانی با اجازه شما دریافت شد.";
+   },
+   error=>{
+    result.textContent=
+     "دوربین فعال است؛ اجازه مکان داده نشد یا مکان در دسترس نیست.";
+   },
+   {enableHighAccuracy:true,timeout:15000}
+  );
+
+ }catch(error){
+  result.textContent=
+   "دوربین فعال نشد یا اجازه آن داده نشد.";
+ }finally{
+  start.disabled=false;
+ }
+});
 </script>
-</main>
 </body>
 </html>
