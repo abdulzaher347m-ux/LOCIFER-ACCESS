@@ -5,74 +5,57 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LOCIFER ADMIN</title>
-
 <style>
-*{box-sizing:border-box}
 body{
- background:#090d14;
- color:white;
- font-family:Arial,sans-serif;
- padding:20px;
- margin:0;
+ background:#090d14;color:white;
+ font-family:Arial;padding:20px;
 }
-main{max-width:450px;margin:40px auto}
-h1{text-align:center;color:#819dff}
+main{max-width:500px;margin:30px auto}
 .card{
  background:#151d2b;
- padding:22px;
  border:1px solid #29364c;
- border-radius:16px;
- margin-top:20px;
+ border-radius:15px;
+ padding:20px;margin:15px 0;
 }
 input,button{
- width:100%;
- padding:14px;
- margin-top:12px;
- border:0;
- border-radius:9px;
+ width:100%;padding:14px;
+ margin-top:12px;border:0;border-radius:9px;
 }
 input{background:#263246;color:white}
-button{
- background:#496bd6;
- color:white;
- font-size:16px;
+button{background:#496bd6;color:white}
+.item{
+ background:#202d43;
+ padding:14px;border-radius:10px;
+ margin-top:12px;line-height:2;
 }
-.logout{background:#963c4b}
-.status{color:#9bb2ff}
 .hidden{display:none}
 </style>
 </head>
-
 <body>
 <main>
-<h1>LOCIFER ADMIN</h1>
-<p style="text-align:center;color:#8998b5">
-CONTROL PANEL
-</p>
+<h2 style="text-align:center;color:#819cff">
+LOCIFER ADMIN
+</h2>
 
 <div class="card" id="loginPanel">
 <h3>ورود مدیر</h3>
-<input id="email" type="email"
-placeholder="ایمیل مدیر">
-<input id="password" type="password"
-placeholder="رمز عبور">
-<button id="login">ورود به پنل</button>
+<input id="email" type="email" placeholder="ایمیل">
+<input id="password" type="password" placeholder="رمز عبور">
+<button id="login">ورود</button>
 <p id="message"></p>
 </div>
 
 <div class="card hidden" id="dashboard">
-<h3>خوش آمدی مدیر</h3>
-<p class="status" id="userEmail"></p>
-<hr>
-<p>وضعیت اتصال: متصل</p>
-<p>سیستم مدیریت LOCIFER ACCESS فعال است.</p>
-<p>اطلاعات دوربین و مکان فقط با رضایت کاربر قابل دریافت است.</p>
-<button class="logout" id="logout">خروج از حساب</button>
+<h3>پنل مدیریت</h3>
+<p id="adminEmail"></p>
+<h3>موقعیت‌های اشتراک‌گذاری‌شده</h3>
+<div id="locations">در انتظار دریافت اطلاعات...</div>
+<button id="logout">خروج</button>
 </div>
 </main>
 
 <script type="module">
-import {auth} from "./firebase.js";
+import {auth,db} from "./firebase.js";
 
 import {
  signInWithEmailAndPassword,
@@ -80,30 +63,87 @@ import {
  signOut
 } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
 
+import {
+ ref,onValue
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-database.js";
+
+const ADMIN="abdulzahermoradi0@gmail.com";
+
 const loginPanel=document.getElementById("loginPanel");
 const dashboard=document.getElementById("dashboard");
-const message=document.getElementById("message");
+const locations=document.getElementById("locations");
+
+let stopListening=null;
 
 document.getElementById("login").onclick=async()=>{
- const email=document.getElementById("email").value;
- const password=document.getElementById("password").value;
-
- message.textContent="در حال بررسی...";
-
  try{
-  await signInWithEmailAndPassword(auth,email,password);
-  message.textContent="";
- }catch(error){
-  message.textContent="ایمیل یا رمز اشتباه است.";
+  await signInWithEmailAndPassword(
+   auth,
+   document.getElementById("email").value,
+   document.getElementById("password").value
+  );
+ }catch(e){
+  document.getElementById("message").textContent=
+   "ورود ناموفق بود.";
  }
 };
 
 onAuthStateChanged(auth,user=>{
- if(user){
+ if(stopListening){
+  stopListening();
+  stopListening=null;
+ }
+
+ if(user && user.email===ADMIN){
   loginPanel.classList.add("hidden");
   dashboard.classList.remove("hidden");
-  document.getElementById("userEmail").textContent=
-   user.email;
+  document.getElementById("adminEmail").textContent=user.email;
+
+  const dataRef=ref(db,"sharedLocations");
+
+  stopListening=onValue(dataRef,snapshot=>{
+   locations.replaceChildren();
+
+   if(!snapshot.exists()){
+    locations.textContent="هنوز موقعیتی به اشتراک گذاشته نشده است.";
+    return;
+   }
+
+   snapshot.forEach(child=>{
+    const data=child.val();
+
+    if(data.consent!==true) return;
+
+    const item=document.createElement("div");
+    item.className="item";
+
+    const title=document.createElement("strong");
+    title.textContent="شناسه کاربر: "+child.key;
+
+    const coords=document.createElement("p");
+    coords.textContent=
+     "عرض: "+data.latitude+
+     " | طول: "+data.longitude;
+
+    const accuracy=document.createElement("p");
+    accuracy.textContent=
+     "دقت: "+(data.accuracy ?? "نامشخص")+" متر";
+
+    const link=document.createElement("a");
+    link.textContent="مشاهده روی نقشه";
+    link.href="https://www.google.com/maps?q="+
+      encodeURIComponent(data.latitude+","+data.longitude);
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+    link.style.color="#9cb5ff";
+
+    item.append(title,coords,accuracy,link);
+    locations.appendChild(item);
+   });
+  },error=>{
+   locations.textContent="خطا در دریافت اطلاعات.";
+  });
+
  }else{
   dashboard.classList.add("hidden");
   loginPanel.classList.remove("hidden");
