@@ -1,0 +1,118 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOCIFER ADMIN</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ background:#090d14;
+ color:white;
+ font-family:Arial,sans-serif;
+ padding:20px;
+ margin:0;
+}
+main{max-width:450px;margin:40px auto}
+h1{text-align:center;color:#819dff}
+.card{
+ background:#151d2b;
+ padding:22px;
+ border:1px solid #29364c;
+ border-radius:16px;
+ margin-top:20px;
+}
+input,button{
+ width:100%;
+ padding:14px;
+ margin-top:12px;
+ border:0;
+ border-radius:9px;
+}
+input{background:#263246;color:white}
+button{
+ background:#496bd6;
+ color:white;
+ font-size:16px;
+}
+.logout{background:#963c4b}
+.status{color:#9bb2ff}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+<main>
+<h1>LOCIFER ADMIN</h1>
+<p style="text-align:center;color:#8998b5">
+CONTROL PANEL
+</p>
+
+<div class="card" id="loginPanel">
+<h3>ورود مدیر</h3>
+<input id="email" type="email"
+placeholder="ایمیل مدیر">
+<input id="password" type="password"
+placeholder="رمز عبور">
+<button id="login">ورود به پنل</button>
+<p id="message"></p>
+</div>
+
+<div class="card hidden" id="dashboard">
+<h3>خوش آمدی مدیر</h3>
+<p class="status" id="userEmail"></p>
+<hr>
+<p>وضعیت اتصال: متصل</p>
+<p>سیستم مدیریت LOCIFER ACCESS فعال است.</p>
+<p>اطلاعات دوربین و مکان فقط با رضایت کاربر قابل دریافت است.</p>
+<button class="logout" id="logout">خروج از حساب</button>
+</div>
+</main>
+
+<script type="module">
+import {auth} from "./firebase.js";
+
+import {
+ signInWithEmailAndPassword,
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+
+const loginPanel=document.getElementById("loginPanel");
+const dashboard=document.getElementById("dashboard");
+const message=document.getElementById("message");
+
+document.getElementById("login").onclick=async()=>{
+ const email=document.getElementById("email").value;
+ const password=document.getElementById("password").value;
+
+ message.textContent="در حال بررسی...";
+
+ try{
+  await signInWithEmailAndPassword(auth,email,password);
+  message.textContent="";
+ }catch(error){
+  message.textContent="ایمیل یا رمز اشتباه است.";
+ }
+};
+
+onAuthStateChanged(auth,user=>{
+ if(user){
+  loginPanel.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+  document.getElementById("userEmail").textContent=
+   user.email;
+ }else{
+  dashboard.classList.add("hidden");
+  loginPanel.classList.remove("hidden");
+ }
+});
+
+document.getElementById("logout").onclick=()=>{
+ signOut(auth);
+};
+</script>
+</body>
+</html>
