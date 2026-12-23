@@ -6,111 +6,86 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LOCIFER ACCESS</title>
 <style>
-*{box-sizing:border-box}
 body{
- margin:0;background:#090d14;color:white;
- font-family:Arial,sans-serif;padding:25px;
+ background:#090d14;color:white;
+ font-family:Arial;padding:20px;
 }
-.container{max-width:480px;margin:auto}
-h1{color:#7c9cff;text-align:center}
+main{max-width:450px;margin:30px auto}
 .card{
- background:#151d2b;padding:18px;
- border:1px solid #28364d;
- border-radius:16px;margin:15px 0;
+ background:#151d2b;padding:20px;
+ border-radius:15px;margin:15px 0;
 }
 button{
  width:100%;padding:14px;margin-top:10px;
  border:0;border-radius:10px;
- background:#4569d4;color:white;
- font-size:16px;
+ background:#496bd6;color:white;
 }
-video{width:100%;border-radius:12px;margin-top:12px}
-p{color:#b9c5d8;line-height:1.8}
-.status{color:#9cb5ff}
+video{width:100%;border-radius:12px}
 </style>
 </head>
 <body>
-<div class="container">
-<h1>LOCIFER ACCESS</h1>
-<p style="text-align:center">DEVICE PERMISSION PANEL</p>
+<main>
+<h2 style="text-align:center">LOCIFER ACCESS</h2>
 
 <div class="card">
-<h3>📷 دسترسی دوربین</h3>
-<p id="cameraStatus">دوربین غیرفعال است.</p>
-<button onclick="startCamera()">اجازه و فعال‌سازی دوربین</button>
-<button onclick="stopCamera()">قطع دوربین</button>
+<h3>درخواست دسترسی‌ها</h3>
+<p>برای استفاده از امکانات، می‌توانی دسترسی دوربین و موقعیت را جداگانه تأیید کنی.</p>
+<button onclick="camera()">اجازه دوربین</button>
+<button onclick="locationAccess()">اجازه موقعیت</button>
+</div>
+
+<div class="card">
+<h3>دوربین</h3>
 <video id="video" autoplay playsinline></video>
+<p id="camStatus">غیرفعال</p>
+<button onclick="stopCamera()">خاموش کردن دوربین</button>
 </div>
 
 <div class="card">
-<h3>📍 موقعیت مکانی</h3>
-<p id="locationStatus">موقعیت دریافت نشده است.</p>
-<button onclick="getLocation()">درخواست اجازه مکان</button>
-</div>
-
-<div class="card">
-<h3>🔐 وضعیت دستگاه</h3>
-<p id="deviceStatus">در انتظار اجازه کاربر</p>
-</div>
+<h3>موقعیت مکانی</h3>
+<p id="locStatus">دریافت نشده</p>
 </div>
 
 <script>
-let cameraStream = null;
+let stream=null;
 
-async function startCamera(){
+async function camera(){
  try{
-  cameraStream = await navigator.mediaDevices.getUserMedia({
-   video:true,
-   audio:false
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:true,audio:false
   });
-
-  document.getElementById("video").srcObject = cameraStream;
-  document.getElementById("cameraStatus").textContent =
-   "دوربین با اجازه کاربر فعال شد.";
-
-  document.getElementById("deviceStatus").textContent =
-   "دسترسی دوربین فعال است.";
- }catch(error){
-  document.getElementById("cameraStatus").textContent =
-   "اجازه دوربین داده نشد یا دوربین در دسترس نیست.";
+  document.getElementById("video").srcObject=stream;
+  document.getElementById("camStatus").textContent=
+   "دوربین با اجازه شما فعال است.";
+ }catch(e){
+  document.getElementById("camStatus").textContent=
+   "دسترسی رد شد یا دوربین موجود نیست.";
  }
 }
 
 function stopCamera(){
- if(cameraStream){
-  cameraStream.getTracks().forEach(track=>track.stop());
-  cameraStream=null;
+ if(stream){
+  stream.getTracks().forEach(t=>t.stop());
+  stream=null;
  }
  document.getElementById("video").srcObject=null;
- document.getElementById("cameraStatus").textContent =
-  "دوربین خاموش است.";
+ document.getElementById("camStatus").textContent="خاموش";
 }
 
-function getLocation(){
- if(!navigator.geolocation){
-  document.getElementById("locationStatus").textContent =
-   "موقعیت مکانی پشتیبانی نمی‌شود.";
-  return;
- }
-
+function locationAccess(){
  navigator.geolocation.getCurrentPosition(
-  position=>{
-   const lat=position.coords.latitude;
-   const lon=position.coords.longitude;
-
-   document.getElementById("locationStatus").textContent =
-    "عرض جغرافیایی: "+lat+
-    " | طول جغرافیایی: "+lon;
-
-   document.getElementById("deviceStatus").textContent =
-    "موقعیت با اجازه کاربر دریافت شد.";
+  p=>{
+   document.getElementById("locStatus").textContent=
+   "عرض: "+p.coords.latitude+
+   " | طول: "+p.coords.longitude;
   },
-  error=>{
-   document.getElementById("locationStatus").textContent =
-    "دسترسی به مکان رد شد یا دریافت نشد.";
+  e=>{
+   document.getElementById("locStatus").textContent=
+   "اجازه داده نشد یا مکان در دسترس نیست.";
   }
  );
 }
 </script>
+</main>
 </body>
 </html>
